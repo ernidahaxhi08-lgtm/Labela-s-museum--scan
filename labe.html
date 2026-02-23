@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Labea's Scan</title>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+</head>
+
+<body style="text-align:center;font-family:Arial;">
+
+<h2>Labea's Scan</h2>
+
+<button id="startBtn">Start Camera</button>
+<button id="flipBtn" style="display:none;">Flip Camera</button>
+<br><br>
+<div id="webcam-container"></div>
+<div id="result" style="margin-top:20px;font-size:18px;font-weight:bold;"></div>
+
+<script>
+const URL =  "https://teachablemachine.withgoogle.com/models/_M_2iUrn_/"; 
+let model, webcam, maxPredictions;
+let currentFacingMode = "environment"; //
+
+// 
+const infoSkulpturave = {
+  "Helmet": "Helmetë floriri, e punuar me mjeshtëri të lartë, shekulli i 18-të. Përdorej nga luftëtarët e epokës për mbrojtje dhe simbolikë statusi.",
+  "Shpat": "Shpatë argjendi me majë të argjenduar dhe trup floriri, përdorej si armë ceremoniale dhe dekorative. Një shembull i bashkimit të funksionalitetit dhe artit.",
+  "Bust Femre": "Bust i një femre me detaje të imëta, ngjyrë floriri. Reflekton stilin klasik dhe elegancën e portreteve të artit skulptural të kohës.",
+  "Bust Mashkulli": "Bust mashkulli, ku trupi është argjend duke treguar fuqinë dhe autoritetin e portretit.",
+  "Koke Meduze": "Kokë Meduze, e punuar në argjend me detaje gjeniale. Simbolizon fuqinë dhe misterin në mitologjinë klasike.",
+  "Vazo": "Vazo floriri, e punuar me detaje elegante. Shërbente si objekte dekorative në pallatet mbreterore.",
+  "Skelet Breshke": "Skelet breshke i detajuar floriri. Një kombinim i anatomisë dhe artit, që tregon mjeshtërinë e punimit të detajuar në miniaturë."
+};
+
+async function init() {
+  model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+  maxPredictions = model.getTotalClasses();
+
+  webcam = new tmImage.Webcam(300, 300, true, { facingMode: currentFacingMode });
+  await webcam.setup();
+  await webcam.play();
+  window.requestAnimationFrame(loop);
+
+  document.getElementById("webcam-container").appendChild(webcam.canvas);
+  document.getElementById("flipBtn").style.display = "inline-block";
+}
+
+document.getElementById("startBtn").addEventListener("click", init);
+
+// Flip camera
+document.getElementById("flipBtn").addEventListener("click", async () => {
+  currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
+  await webcam.stop();
+  webcam = new tmImage.Webcam(300, 300, true, { facingMode: currentFacingMode });
+  await webcam.setup();
+  await webcam.play();
+  document.getElementById("webcam-container").innerHTML = "";
+  document.getElementById("webcam-container").appendChild(webcam.canvas);
+});
+
+async function loop() {
+  webcam.update();
+  await predict();
+  window.requestAnimationFrame(loop);
+}
+
+async function predict() {
+  const prediction = await model.predict(webcam.canvas);
+  let highest = prediction.reduce((a, b) => a.probability > b.probability ? a : b);
+
+  document.getElementById("result").innerHTML = infoSkulpturave[highest.className] || "Objekt i panjohur";
+}
+</script>
+
+</body>
+</html>
